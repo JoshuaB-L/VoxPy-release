@@ -1,0 +1,104 @@
+# VoxPy v7.004 Configuration - Britz Oak Transect (Full Subplot)
+#
+# Full transect analysis: 86 trees, ~13.9M points, 18.25m x 18.25m subplot.
+# Calibrated against transect-level VoxLAD profiles (same spatial extent).
+# Target LAI=2.19 from leaf litter data for this subplot.
+#
+# Key parameters:
+#   - mode: all_trees_scans (process all trees from scan data)
+#   - z_scale_factor: profile_calibration_with_target
+#   - Calibration models: transect-level VoxLAD LAD/WAD/PAD
+#   - min_voxel_points: 20 (filter sparse voxels)
+
+# General settings
+general:
+  mode: "all_trees_scans"      # Process all trees extracted from scan data
+  voxel_size: 0.25             # Voxel size in meters
+  layer_thickness: 0.25        # Layer thickness for vertical profiles in meters
+  enable_plotting: true        # Enable visualization plotting
+
+# Input/Output settings
+io:
+  source_path: "data/voxpy/britz_oak_1cm_segmented_transect/asc/tree_id" # Transect point cloud directory
+  output_dir: "output/britz_oak_transect_v004"
+  output_prefix: "britz_oak_transect_v004"
+  file_format: "auto"
+  point_class_override:
+    enabled: false
+    value: "all_leaf"
+
+# Flexible column specification for input files
+flexi_columns:
+  enabled: true
+  column_structure: "X Y Z R G B Tree_ID Classification"
+  delimiter: " "
+  header_rows: 1
+
+# Density calculation settings
+density:
+  scaling_mode: "global"
+  scaling_factors:
+    lad: 0.00013171354798984696
+    wad: 0.00013171354798984696
+    pad: 0.00013171354798984696
+  target_values:
+    lai: 2.19                  # Target LAI from leaf litter data for this subplot
+    wai: null
+    pai: null
+  max_lad: 100.0
+  max_wad: 100.0
+  max_pad: 200.0
+  min_voxel_points: 20         # Filter sparse voxels (recommended for noisy data)
+
+# Vertical Profile Calibration Settings
+vertical_calibration:
+  z_scale_factor: "profile_calibration_with_target"
+
+  scaling_factor_bounds:
+    lower: 0.1
+    upper: 10000.0
+
+  min_occupied_voxels_per_layer: 3
+
+  output_raw_profile: true
+
+  # Transect-level VoxLAD calibration models (same spatial extent as input)
+  calibration_models:
+    VoxLAD_TLS:
+      model_type: "voxlad"
+      file_paths:
+        lad: "input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_lad_transect.txt"
+        pad: "input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_pad_transect.txt"
+        wad: "input/calibration_models/voxlad/voxlad_tls_britz_oak_leaf_off_wad_g_erecto_transect.txt"
+
+# Tree analysis settings
+trees:
+  tree_metrics_mode: "all_tree_metrics"
+  selected_metrics: ["tree_height", "crown_diameter", "crown_base_height", "dbh", "lai", "wai", "pai"]
+  selected_trees: []           # Not used in all_trees_scans mode
+  ground_vegetation_height: 0.5
+  min_points_threshold: 20
+  vertical_window: 0.3
+
+  dbh:
+    height: 1.3
+    window_size: 0.1
+    min_points: 10
+    min_diameter: 0.03
+    max_diameter: 0.3
+    ransac_iterations: 100
+
+# Scan analysis settings
+scans:
+  scan_positions: [1]
+
+# Hemispherical photo settings
+hemiphoto:
+  enabled: false
+  fov_angle: 120.0
+  cone_height: 25.0
+  mode: "global"
+  view_direction: "bottom-up"
+  point_size: 2
+  leaf_color: "green"
+  wood_color: "brown"

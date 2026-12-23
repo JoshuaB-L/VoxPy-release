@@ -1,0 +1,150 @@
+# Gate for the geometry-derived S(h) probe (spec fn-6, R6; task fn-6.5).
+#
+# Frozen on 2026-11-18, before geometry_sh_probe.py existed and before any
+# probe result existed. The commit that adds this file contains nothing else.
+# geometry_sh_probe.py reads every threshold, bin and model constant from here
+# and refuses to run if this file has uncommitted changes.
+#
+# What was looked at before freezing: the applied S(h) table, the number of
+# reference voxels per layer, the scanner position file, and task 3's
+# held-out numbers. No expected-sampling value had been computed.
+#
+# Heights are z of the point cloud (scanner project frame), not height above
+# ground. Ground lies between about z -1.1 and -1.9 m.
+
+frozen_on: "2026-11-18"
+timebox:
+  declared: "three working days (spec R6)"
+  this_run_minutes: 180
+  on_expiry: "verdict NO-GO, with whatever was measured"
+
+# ── What the probe is compared against ─────────────────────────────────────
+fitted_table:
+  run: britz_oak_transect_v005_samecloud
+  path: output/britz_oak_transect_v005_samecloud/vertical_calibration/all_trees_scans_lad_vertical_scaling_factors.csv
+  sha256: 32ed47760b6ad46fc9c8beefef23007d16436b6d72010a05b5778bba2a3cb0a6
+  density_type: lad
+  # The run labels a bin half a voxel above the voxel centre it was fitted on
+  # (task 1 finding). The probe compares at voxel centres: centre = label - 0.125.
+  label_minus_centre_m: 0.125
+
+# ── Trusted height bins ────────────────────────────────────────────────────
+trusted_bins:
+  rule: >
+    Voxel-centre layers whose fitted-table label is at or below z 5.25 m and
+    that hold at least 100 positive voxels of the delivered VoxLAD LAD
+    reference field (best-scan density, positives only).
+  reliability_limit_label_z_m: 5.25
+  min_positive_reference_voxels: 100
+  reference_field: input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_lad_transect.txt
+  reference_field_sha256: f9d807881e3cce3b267ec8edf189946dbffd6c645e108db79e0c27e498c96b2d
+  # The 25 layers the rule gives, listed so a change of rule or data is caught.
+  # The layer at -1.125 has 42 positive reference voxels and is excluded;
+  # the layers from 5.375 up have 65 or fewer and lie above the limit.
+  voxel_centre_z_m: [-0.875, -0.625, -0.375, -0.125, 0.125, 0.375, 0.625, 0.875,
+                     1.125, 1.375, 1.625, 1.875, 2.125, 2.375, 2.625, 2.875,
+                     3.125, 3.375, 3.625, 3.875, 4.125, 4.375, 4.625, 4.875, 5.125]
+
+# ── The model, fixed before any result ─────────────────────────────────────
+# Expected sampling of a voxel v from the survey geometry:
+#   E_v = sum over scan positions k of  F_kv * r_kv^-2 * exp(-G * tau_kv)
+# r_kv   distance from the scanner phase centre to the voxel centre
+# F_kv   1 if the voxel lies inside the scanner's vertical field of view in the
+#        scanner's own (rolled, pitched, yawed) frame, else 0
+# tau_kv plant area along the straight path from scanner to voxel, summed over
+#        the whole-plot voxel field, the voxel itself excluded
+# S_geo(z) = 1 / mean of E_v over the voxels of the layer at z.
+# Plant area density of a voxel in the attenuating medium:
+#   A_v = c * n_v * S_geo(z_v) / voxel volume, n_v = points of all trees in v
+# c is the one scalar (leaf or wood area per return at unit sampling). It is
+# set so the subplot LAI equals the litterfall LAI. Because A depends on S_geo
+# and S_geo on A, the two are iterated to a fixed point.
+model:
+  description: expected-sampling normalisation with ensemble attenuation, one litterfall-anchored scalar
+  scan_positions:
+    path: ../../VoxLAI/input/britz_oak_plot_scan_pos_local_project_coords.CSV   # relative to the repository root
+    sha256: 33f2a9953e3329683b0fb7095b91e07de71739067be76ccafa73be69d80b769e
+    rotation: "R = Rz(yaw) Ry(pitch) Rx(roll), scanner frame to project frame, degrees"
+    exclusion_rule: >
+      A position is excluded when its row is missing, a pose field is not
+      finite, or all six pose fields are exactly zero (identity pose). Each
+      excluded position is listed with its reason and contributes nothing.
+    frame_check: >
+      Before use: every position lies within 5 m of the XY envelope of the
+      whole-plot voxel field; positions 42, 43 and 53 (the VoxLAD scans) lie
+      inside the XY extent of the VoxLAD reference field; and the scanner
+      height above the lowest tree base within 5 m is reported per position.
+      A position failing the envelope check is excluded and reported.
+  vertical_field_of_view_deg: [-40.0, 65.0]     # RIEGL VZ-600i data sheet
+  projection_function_G: 0.5                    # spherical leaf angle distribution
+  attenuating_medium: output/britz_oak_whole_plot_v005_boundary_taper/all_trees_combined_pad.csv   # 548 trees, point count per voxel
+  expected_sampling_voxels: >
+    The leaf voxels (unique x, y, z) of output/britz_oak_transect_v005_samecloud/all_trees_combined_lad.csv.
+  ray_step_m: 0.125
+  voxel_size_m: 0.25
+  s_geo_above_expected_sampling_voxels: "the top layer's value is held (medium only; no gate line reads it)"
+  fixed_point:
+    start: "no attenuation (pure geometry)"
+    damping: none
+    max_iterations: 20
+    converged_when_max_relative_change_of_s_geo_below: 0.01
+    not_converged: "iteration 20 is evaluated and the non-convergence is stated in the verdict"
+  litterfall_anchor:
+    lai: 2.19
+    definition: >
+      Leaf surface of the 78 subplot trees over their whole crowns, divided by
+      the area of the voxel columns their leaf voxels occupy, in the primary
+      whole-plot run (the definition under which the published subplot value
+      2.20 was computed).
+    traps: "13 traps pooled, 3.25 m2, 2024 cohort; inferred by task 3 from the protocol document"
+
+# ── Gate lines. GO needs every line to pass. ───────────────────────────────
+gate:
+  r2_log:
+    threshold_min: 0.85
+    definition: >
+      On the trusted bins, with y = ln(fitted table factor) and
+      x = ln(S_geo): R2 = 1 - sum((y - x - d)^2) / sum((y - mean(y))^2), where
+      d = mean(y - x). Slope fixed at 1; the only freedom is the one scalar.
+      Evaluated on the converged model with attenuation.
+  heldout_per_tree:
+    threshold_max_median_abs_pct: 25.903967182218768
+    threshold_source: >
+      manuscript/computed/heldout_tree_transfer.json, density_types.lad.
+      leave_one_tree_out.full_height.median_abs_error_pct (25.9%), the fitted
+      table under leave-one-tree-out, 77 trees.
+    definition: >
+      Leave-one-tree-out on the same 77 trees, same reference shares, same
+      scoring domain and same scoring function, imported from
+      heldout_tree_transfer.py. S_geo replaces the fitted table and is not
+      refitted in a fold (it reads no reference value). The global scalar of a
+      fold is set as task 3 sets it: the calibration trees' calibrated surface
+      equals their reference surface. Median absolute difference from the
+      tree's reference surface, full reference height.
+  litterfall:
+    tolerance_pct: 10.0
+    litterfall_lai: 2.19
+    declared: "subplot LAI within 10% of litterfall under leave-one-trap-out across the 13 traps"
+    leave_one_trap_out: >
+      CANNOT BE RUN. Per-trap leaf mass is not on disk (task 3;
+      manuscript/analysis/litter_trap_leaf_mass.csv is the file needed).
+    evaluated_as: >
+      Pooled litterfall value only. With the scalar anchored on that same
+      pooled value the subplot LAI equals it by construction, so this line
+      cannot fail and tests nothing. It is recorded as PASS BY CONSTRUCTION,
+      weaker than declared. A GO that rests on it is conditional on the
+      per-trap test once the per-trap masses exist.
+
+# ── Reported whatever the verdict; none of these can change it ─────────────
+reported_not_gating:
+  - pure geometry (no attenuation): R2(log) and largest per-bin ratio on trusted bins
+  - "held-out per-tree difference with the litterfall-anchored scalar in place of the fold scalar (no VoxLAD value anywhere in the prediction)"
+  - "task 3's height-stratified test with S_geo: scalar from the shorter half, total-surface bias on the taller half (the fitted table gave +51.9%)"
+  - R2(log) on the bins above the reliability limit, labelled untrusted
+  - "sensitivity of R2(log) to G = 0.4 and 0.6 and to the field-of-view mask switched off"
+
+rules:
+  - No threshold, bin or model constant in this file is changed after the first probe result.
+  - A variant run after the first result is exploratory, is labelled so, and cannot turn NO-GO into GO.
+  - A scan position that is missing, degenerate or outside the frame is NO-GO for that position's contribution and is listed.
+  - If the probe passes it is described as an expected-sampling normalisation in the lineage of Pimont and Soma, not as new physics.

@@ -1,0 +1,170 @@
+# ──────────────────────────────────────────────────────────────────────
+# VoxPy Publication Figures — Configuration
+# Elsevier Remote Sensing of Environment (RSE) journal standard
+# Column widths: single 90 mm, 1.5-column 140 mm, double 190 mm.
+# Min 300 dpi (≥500 for pure line-art), TIFF/EPS preferred, sans-serif,
+# no rendered font below 7 pt at final print size.
+# ──────────────────────────────────────────────────────────────────────
+
+# Output settings
+output:
+  directory: "output/figures"
+  formats: ["png", "svg", "pdf", "tiff", "eps"]   # RSE: raster (png/tiff) + vector (svg/pdf/eps)
+  dpi: 300                              # Raster resolution (png/tiff); RSE min 300, ≥500 line-art
+  transparent_background: false
+
+# Typography (Elsevier RSE house style)
+# RSE requires sans-serif, minimum 7 pt at final print size.
+typography:
+  font_family: "Arial"                  # RSE: sans-serif. Fallback chain: Helvetica, DejaVu Sans
+  title_size: 8
+  label_size: 7
+  tick_size: 7                          # RSE min 7 pt (was 6)
+  legend_size: 7                        # RSE min 7 pt (was 6)
+  annotation_size: 7                    # RSE min 7 pt (was 5.5)
+  panel_label_size: 8                   # Panel labels (a, b, c), 8 pt bold
+  panel_label_weight: "bold"
+
+# Colour palette
+colours:
+  palette_name: "nature_muted"
+  # Presets: "nature_muted", "nature_bold", "colourblind_safe", "greyscale"
+  # Set palette_name to "custom" and populate custom_colours to use your own
+  custom_colours: []
+
+  # Specific role colours (override palette defaults)
+  global_scaling: null                  # null = use palette default
+  vertical_calibration: null
+  reference_model: null
+  transect_accent: null
+  whole_plot_accent: null
+
+# Scaling factor colourmap (Figure 2, row 1)
+scaling_factor_cmap: "RdYlBu_r"        # Diverging, centred at 1.0
+scaling_factor_vmin: 0.5
+scaling_factor_vmax: 3.0
+
+# Data paths (absolute)
+data:
+  transect_dir: "output/britz_oak_transect_v005_samecloud"
+  whole_plot_dir: "output/britz_oak_whole_plot_v005_boundary_taper"
+  calibration_config: "input/britz_oak_transect_v005_samecloud_config.yaml"
+  scaling_factors_dir: "output/britz_oak_transect_v005_samecloud/vertical_calibration"
+  calibration_models_dir: "input/calibration_models"
+
+# ── Figure 1: Crown Layer Comparison ─────────────────────────────────
+figure1:
+  enabled: true
+  filename: "fig1_crown_layers"
+  figsize_mm: [190, 250]               # RSE double-column (190mm), tall
+  crown_base_height: 0.0               # metres above ground (0 = include all)
+  density_cmap: "plasma"               # Colormap for density/area visualisation
+  voxel_size: 0.25
+
+# ── Figure 2: Vertical Calibration Panel (3 rows) ───────────────────
+figure2:
+  enabled: true
+  filename: "fig2_vertical_calibration"
+  figsize_mm: [190, 210]               # RSE double-column (190mm), 3 rows
+  density_types: ["LAD", "WAD", "PAD"]
+
+# ── Figure 3: Tree Metrics Dashboard ─────────────────────────────────
+figure3:
+  enabled: true
+  filename: "fig3_tree_metrics_dashboard"
+  figsize_mm: [190, 220]               # RSE double-column (190mm)
+
+  # Height class binning for LAI-WAI partitioning
+  height_bin_width: 1.0                 # metres
+  outlier_sigma: 2.0                    # Flag trees > N sigma from mean
+
+# ── Figure 4: VoxPy Processing Workflow ──────────────────────────────
+figure4:
+  enabled: true
+  filename: "fig4_voxpy_workflow"
+  figsize_mm: [190, 110]               # RSE double-column (190mm)
+  dpi: 600                             # Pure line-art (HTML/CSS workflow): RSE ≥500 dpi
+
+# ── Figure 5: Spatial Tree Metrics Distribution ──────────────────────
+figure5:
+  enabled: true
+  filename: "fig5_spatial_tree_metrics"
+  figsize_mm: [190, 210]               # RSE double-column (190mm); tight vertical layout
+  metrics: ["tree_height", "lai", "wai", "crown_base_height_abs", "total_leaf_area", "total_wood_area"]
+  point_size: 0.4
+  ao_strength: 0.6                    # 0 = no ambient occlusion, 1 = full
+  section_tree_outlines: true         # Draw convex hull outline per tree in cross-sections
+  section_outline_colour: "0.15"      # Outline colour (matplotlib colour string)
+  section_outline_width: 0.25         # Outline line width in points
+  section_fill_mode: "hull"            # "voxels" = pcolormesh grid, "hull" = convex hull filled with metric colour
+  section_buffer_m: 1.0                # metres either side of section line to capture trees
+  section_touch_only: false            # true = only trees with voxels intersecting the line, false = centroid within buffer
+
+# ── Figure 6: Data Acquisition Board ─────────────────────────────────
+figure6:
+  enabled: true
+  filename: "fig6_data_acquisition"
+  figsize_mm: [190, 250]               # RSE double-column (190mm), tall (6 panels)
+  # Panel 6a: site orientation
+  satellite_z13: "data/fig_6/a/satellite/z13/britz_satellite_001.tif"
+  satellite_z18: "data/fig_6/a/satellite/z18/britz_satellite_zoom_18.tif"
+  geojson_states: "data/fig_6/a/de.json"
+  basemap_opacity: 0.65                # Fade background for inset contrast
+  # Panel 6b: plot details
+  orthomosaic: "external/lidar/als/20240709_Britz_P1_orthomosaic_RGB_80magl/20240709_Britz_P1_orthomosaic_RGB_80magl_1cm.tif"
+  geopackage: "data/fig_6/b/britz_forest_plot/britz_overview.gpkg"
+  # Panel 6c: TLS scan overlap
+  whole_plot_asc: "external/manuscript/scanpos_1_britz_oak_1cm_leaf_wood.asc"
+  scan_positions_csv: "data/fig_6/c/britz_oak_plot_scan_pos_local_project_coords.CSV"
+  voxlad_scan_42: "external/manuscript/voxlad_scanpos_42_pad.asc"
+  voxlad_scan_43: "external/manuscript/voxlad_scanpos_43_pad.asc"
+  voxlad_scan_53: "external/manuscript/voxlad_scanpos_53_pad.asc"
+  # Panel 6d: ALS flight path
+  als_laz: "external/lidar/als/13255987/YS-20240709-092149_GCG2016_PPK-F001.filt.groundclass.laz"
+  als_trajectory: "external/lidar/als/13255987/YS-20240709-092149_GCG2016_PPK-F001_trajectory.txt"
+  # Panel 6e: tree defoliation
+  tree_id_defoliation: 519
+  # Panel 6f: hemiphoto
+  hemiphoto_png: "data/fig_6/f/fig_6f_hemiphoto_diagram_transparent_background_003.png"
+  # Rendering
+  subsample_target: 500000             # Points per panel for 3D rendering
+  ao_strength: 0.6
+  cache_dir: "data/fig_6/cache"        # Cached .npy subsampled data
+
+# ── Supplementary Figure: Five-Tier Spatial Comparison ──────────────
+figure_s_five_tier:
+  enabled: true
+  filename: "fig_s_five_tier_comparison"
+  figsize_mm: [190, 80]               # RSE double-column (190mm), wide
+  point_size: 0.4
+  ao_strength: 0.6
+
+# ── Extended Data Figure 1: SSIM Vertical Profile ────────────────────
+figure_ed1_ssim:
+  enabled: true
+  filename: "ed_fig1_ssim_profile"
+  figsize_mm: [90, 130]                # RSE single-column (90mm), tall
+
+# ── Extended Data Figure 2: Hemispherical Photography Comparison ─────
+figure_ed2_hemiphoto:
+  enabled: true
+  filename: "ed_fig2_hemiphoto_comparison"
+  figsize_mm: [190, 80]               # RSE double-column (190mm), wide
+  data_path: "../VoxPlot/hemiPlot/data/subplot_measurements.csv"
+  ground_truth_lai: 2.19
+  empirical_wai_pai_ratio: 0.257
+
+# ── Supplementary Figure S8: SNAP S2 LAI Analysis ──────────────────────
+figure_s_snap_lai:
+  enabled: true
+  filename: "fig_s_snap_lai"
+  figsize_mm: [190, 170]               # RSE double-column (190mm), 2x2 layout
+  # GeoTIFF raster directory (Google Drive; panels a/b are placeholders if absent)
+  data_directory: "external/LAI_20m_resolution"
+  shapefile_path: "external/LAI_20m_resolution/britz_oak_bound.shp"
+  geopackage_path: "data/fig_6/b/britz_forest_plot/britz_overview.gpkg"
+  las_file: ""                          # Optional: LAS file for transect convex hull overlay
+  # Pre-computed CSV results (always used for panels c/d)
+  centroid_csv: "snap/results/lai_analysis_results_centroid.csv"
+  touching_csv: "snap/results/lai_analysis_results_touching.csv"
+  comparison_csv: "snap/results/lai_analysis_comparison.csv"

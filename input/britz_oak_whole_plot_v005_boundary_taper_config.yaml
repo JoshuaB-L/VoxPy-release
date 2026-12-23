@@ -1,0 +1,141 @@
+# VoxPy v7.004 Configuration - Britz Oak Whole Plot v005, upper canopy: boundary_taper
+#
+# ROLE: PRIMARY
+#   The v005 whole-plot set bounds the upper canopy with three treatments of the
+#   height-dependent factor S(h) above the calibration range:
+#     britz_oak_whole_plot_v005_boundary_taper   PRIMARY (named before any run)
+#     britz_oak_whole_plot_v005_last_value       sensitivity
+#     britz_oak_whole_plot_v005_slope_unclamped  sensitivity
+#   The three configs differ only in interpolation_method, output_dir and
+#   output_prefix.
+#
+# This run:
+#   Above the calibration range (z > 6.25 m) the factor tapers on a cosine from
+#   the boundary value to 1.0 at each tree's top. This is the treatment the
+#   manuscript describes and the one the code recommends.
+#
+# Replaces britz_oak_whole_plot_v004_shared_grid_config_v4.yaml, which used
+# slope_extrapolation with scaling_factor_bounds.lower = 0.1: its factors fell
+# from 1.24 at z = 6.25 m to the 0.1 floor at z = 7.375 m and stayed at 0.1 in
+# every layer up to the top of the field.
+#
+# Changes from v4:
+#   - interpolation_method: "boundary_taper"
+#   - scaling_factor_bounds.lower: 0.0. The key cannot simply be removed:
+#     config.py restores 0.1 when it is absent.
+#   - output_dir / output_prefix
+#
+# Vertical frame: z is the z of the source point cloud (scanner project frame),
+# not height above ground. The tallest tree (tree 89, tree_height 11.31 m
+# measured from its lowest point at z = -1.93 m) tops out at z = 9.38 m, so a
+# field whose top layer is z 9.25-9.5 m reaches the top of the tallest tree.
+#
+# Whole plot: all trees from the 88-scan 1 cm TLS cloud, ~131M points.
+# Global scaling factors and S(h) tables are applied as fitted on the subplot;
+# nothing is re-derived in this run.
+#
+# Run from the repository root; the manifest step fails the run on a vertical
+# datum mismatch of a reference field:
+#   python -m voxpy.vertical_calibrator --config_file input/britz_oak_whole_plot_v005_boundary_taper_config.yaml \
+#     && python main.py --config_file input/britz_oak_whole_plot_v005_boundary_taper_config.yaml
+
+# General settings
+general:
+  mode: "all_trees_scans"      # Process all trees extracted from scan data
+  voxel_size: 0.25             # Voxel size in meters
+  layer_thickness: 0.25        # Layer thickness for vertical profiles in meters
+  enable_plotting: true        # Enable visualization plotting
+  grid_origin_mode: "floor"    # All trees snap to the same global grid
+
+# Input/Output settings
+io:
+  source_path: "data/voxpy/britz_oak_1cm_segmented_whole"
+  output_dir: "output/britz_oak_whole_plot_v005_boundary_taper"
+  output_prefix: "britz_oak_whole_plot_v005_boundary_taper"
+  file_format: "auto"
+  tree_output_mode: "both"     # Per-tree files + combined voxel cloud
+  point_class_override:
+    enabled: false
+    value: "all_leaf"
+
+# Flexible column specification for input files
+flexi_columns:
+  enabled: true
+  column_structure: "X Y Z R G B Tree_ID Classification"
+  delimiter: " "
+  header_rows: 1
+
+# Density calculation settings
+# Scaling factors from transect calibration (output/britz_oak_transect_v004_shared_grid/)
+density:
+  scaling_mode: "manual_granular"
+  scaling_factors:
+    lad: 0.00011825765123771491
+    wad: 0.00016431291468627780
+    pad: 0.00012430436952353050
+  target_values:
+    lai: 2.19                  # Target LAI from leaf litter data (for reference only)
+    wai: null
+    pai: null
+  max_lad: 100.0
+  max_wad: 100.0
+  max_pad: 200.0
+  min_voxel_points: 20         # Filter sparse voxels (recommended for noisy data)
+
+# Vertical Profile Calibration Settings
+# Uses pre-computed vertical scaling factors from transect calibration.
+# profile_calibration_only_manual: applies scaling factors as-is without
+# re-deriving or re-adjusting the base scaling factor.
+vertical_calibration:
+  z_scale_factor: "profile_calibration_only_manual"
+
+  scaling_factor_bounds:
+    lower: 0.0                 # No 0.1 floor on extrapolated factors
+    upper: 10000.0
+
+  min_occupied_voxels_per_layer: 3
+
+  output_raw_profile: true
+
+  # S(h) tables: frame-consistent three-scan transect calibration
+  # (output/britz_oak_transect_v004_shared_grid). The britz_oak_transect_v004
+  # tables are datum-shifted (+2.375 m) and must not be used.
+  manual_z_scale_factors:
+    interpolation_method: "boundary_taper"
+    extrapolation_window: 5    # Boundary points for slope estimation
+    file_paths:
+      lad: "output/britz_oak_transect_v004_shared_grid/vertical_calibration/all_trees_scans_lad_vertical_scaling_factors.csv"
+      wad: "output/britz_oak_transect_v004_shared_grid/vertical_calibration/all_trees_scans_wad_vertical_scaling_factors.csv"
+      pad: "output/britz_oak_transect_v004_shared_grid/vertical_calibration/all_trees_scans_pad_vertical_scaling_factors.csv"
+
+# Tree analysis settings
+trees:
+  tree_metrics_mode: "all_tree_metrics"
+  selected_metrics: ["tree_height", "crown_diameter", "crown_base_height", "dbh", "lai", "wai", "pai"]
+  selected_trees: []           # Not used in all_trees_scans mode
+  ground_vegetation_height: 0.5
+  min_points_threshold: 20
+  vertical_window: 0.3
+
+  dbh:
+    height: 1.3
+    window_size: 0.1
+    min_points: 10
+    min_diameter: 0.03
+    max_diameter: 0.3
+    ransac_iterations: 100
+
+# Scan analysis settings
+scans:
+  scan_positions: [1]
+
+# Hemispherical photo settings
+hemiphoto:
+  enabled: false
+  fov_angle: 120.0
+  cone_height: 25.0
+  mode: "global"
+  view_direction: "bottom-up"
+  point_size: 2
+  leaf_color: "green"
+  wood_color: "brown"

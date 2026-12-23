@@ -1,0 +1,4 @@
+model_name,density_type,file_path,voxel_count,height_min,height_max,density_min,density_max,density_mean
+VoxLAD_TLS_lad,lad,input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_lad_transect.txt,19287,1.25,9.0,0.032857142857142856,1.844343891402715,1.1814541173183764
+VoxLAD_TLS_wad,wad,input/calibration_models/voxlad/voxlad_tls_britz_oak_leaf_off_wad_g_erecto_transect.txt,15727,0.75,9.25,0.0,1.1587692307692308,0.4524732194477779
+VoxLAD_TLS_pad,pad,input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_pad_transect.txt,20119,1.25,9.0,0.03428571428571429,2.0293376068376068,1.4109752506476962

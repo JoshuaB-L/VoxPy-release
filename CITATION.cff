@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use VoxPy, please cite it as below."
+title: "VoxPy"
+version: "7.004"
+type: software
+repository-code: "https://github.com/JoshuaB-L/VoxPy-release"
+license: AGPL-3.0-only
+authors:
+  - family-names: Brook-Lawson
+    given-names: Joshua
+    affiliation: "Department of Architecture and Civil Engineering, University of Bath"
+references:
+  - type: data
+    title: "VoxPy: processed point clouds, configurations, calibration inputs, derived results and figure data for per-tree leaf, wood and plant area density of an oak stand (Britz, Brandenburg)"
+    doi: 10.5281/zenodo.25241797
+    authors:
+      - family-names: Brook-Lawson
+        given-names: Joshua

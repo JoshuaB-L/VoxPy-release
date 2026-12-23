@@ -1,0 +1,125 @@
+# VoxPy v7 Configuration - Iteration 1: Raw Profile Diagnostic
+#
+# Ralph Loop Task fn-2-00l.3 - Iteration 1 of 5
+# Objective: Output raw (uncalibrated) VoxPy profiles to diagnose shape origin
+#
+# Hypothesis tested: H1 (Height Reference Frame) and H2 (Scaling from Wrong Shape)
+# Expected outcome: Raw profile comparison reveals whether calibration or voxelization
+# is the root cause of the shape mismatch.
+#
+# Change from base config:
+#   - Added output_raw_profile: true to enable raw profile CSV export
+#   - Updated output_dir to v003 versioned directory
+
+# General settings
+general:
+  mode: "scans"              # Options: "all_trees", "selected_trees", "scans", "all_trees_scans", "selected_trees_scans"
+  voxel_size: 0.25           # Voxel size in meters
+  layer_thickness: 0.25      # Layer thickness for vertical profiles in meters
+  enable_plotting: true      # Enable visualization plotting
+
+# Input/Output settings
+io:
+  source_path: "input/point_clouds/tree_id_415/cleaned" # Path to point cloud directory
+  output_dir: "output/voxpy_vs_voxlad_tree_id_415_cleaned_v003_raw_diagnosis"   # Versioned output directory
+  output_prefix: "voxpy_vs_voxlad_tree_id_415_v003"                              # Versioned prefix
+  file_format: "auto"                                  # Options: "auto", "asc", "las"
+  point_class_override:
+    enabled: false           # Enable point classification override
+    value: "all_leaf"        # Options: "all_leaf", "all_wood"
+
+# Flexible column specification for input files
+flexi_columns:
+  enabled: true
+  column_structure: "X Y Z R G B Tree_ID Classification"  # Define column ordering
+  delimiter: " "             # Column delimiter
+  header_rows: 1             # Number of header rows to skip
+
+# Density calculation settings
+density:
+  scaling_mode: "global"     # Options: "manual_global", "global", "granular", "hemiphoto"
+  scaling_factors:           # Manual scaling factors (used in manual modes)
+    lad: 0.00013
+    wad: 0.00013
+    pad: 0.00013
+  target_values:             # Target area index values (used in non-manual modes)
+    lai: 2.395                # Target LAI value
+    wai: null                # Target WAI value (null = not specified)
+    pai: null                # Target PAI value
+  max_lad: 100.0             # Maximum LAD value
+  max_wad: 100.0             # Maximum WAD value
+  max_pad: 200.0             # Maximum PAD value
+
+# Vertical Profile Calibration Settings
+vertical_calibration:
+  # Vertical scaling factor mode
+  # Options:
+  #   - "original": No vertical calibration
+  #   - "profile_calibration_with_target": Calibrate to match target profiles
+  #   - "profile_calibration_only": Profile matching without target scaling
+  #   - "profile_calibration_with_target_manual": Use pre-calculated manual factors
+  #   - "profile_calibration_only_manual": Manual factors without target
+  z_scale_factor: "profile_calibration_with_target"
+
+  # Configurable scaling factor bounds
+  # Purpose: Prevent extreme scaling factors from causing unrealistic density values
+  # Lower bound: Prevents factors < 0.1 (density reduction > 90%)
+  # Upper bound: Prevents factors > upper (density increase > upper*100%)
+  # Note: If many factors hit bounds, it may indicate shape mismatch (see pitfalls.md)
+  # Defaults: lower=0.1, upper=20.0 (relaxed to 100.0 for diagnostic runs)
+  scaling_factor_bounds:
+    lower: 0.1
+    upper: 100.0
+
+  # Interpolation method for height-specific scaling factors
+  # VoxPy v7+ uses linear interpolation (np.interp) for smooth transitions
+  # Extrapolation: clamping to boundary values (no runaway behavior)
+  # interpolation_method: "linear"  # Currently only linear supported
+
+  # ITERATION 1 CHANGE: Enable raw profile output for diagnostic analysis
+  # This outputs uncalibrated VoxPy profiles BEFORE vertical calibration
+  # to compare raw shapes with VoxLAD target profiles
+  output_raw_profile: true
+
+  # Calibration models configuration with density-specific file paths
+  calibration_models:
+    # VoxLAD TLS model for calibration
+    VoxLAD_TLS:
+      model_type: "voxlad"
+      file_paths:
+        pad: "input/calibration_models/voxlad/tree_id_415/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_pad_tree_id_415.txt"
+        wad: "input/calibration_models/voxlad/tree_id_415/voxlad_tls_britz_oak_leaf_off_wad_g_erecto_tree_id_415.txt"
+        lad: "input/calibration_models/voxlad/tree_id_415/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_lad_tree_id_415.txt"
+
+# Tree analysis settings (used in tree-related modes)
+trees:
+  tree_metrics_mode: "all_tree_metrics"  # Options: "all_tree_metrics", "selected_tree_metrics", "no_tree_metrics"
+  selected_metrics: ["tree_height", "crown_diameter", "crown_base_height", "dbh", "lai", "wai", "pai"]
+  selected_trees: [415]                   # List of tree IDs for selected_trees modes
+  ground_vegetation_height: 0.5           # Height threshold for ground vegetation (m)
+  min_points_threshold: 20                # Minimum points for crown base detection
+  vertical_window: 0.3                    # Vertical window for crown base detection (m)
+
+  # DBH calculation parameters
+  dbh:
+    height: 1.3              # Height for DBH measurement (m)
+    window_size: 0.1         # Vertical window size (m)
+    min_points: 10           # Minimum points required
+    min_diameter: 0.03       # Minimum tree diameter (m)
+    max_diameter: 0.3        # Maximum tree diameter (m)
+    ransac_iterations: 100   # RANSAC iterations for robust fitting
+
+# Scan analysis settings (used in scan-based modes)
+scans:
+  scan_positions: [1]        # List of scan positions to process
+
+# Hemispherical photo settings (optional)
+hemiphoto:
+  enabled: false             # Enable hemispherical photo processing
+  fov_angle: 120.0           # Field of view angle (degrees)
+  cone_height: 25.0          # Cone height (m)
+  mode: "global"             # Options: "global", "selected", "granular", "granular_selected"
+  view_direction: "bottom-up"
+  point_size: 2
+  leaf_color: "green"
+  wood_color: "brown"

@@ -1,0 +1,128 @@
+# VoxPy v7.004 Configuration - Britz Oak Whole Plot (Shared Grid, Pre-Calibrated) v3
+#
+# Whole plot analysis: all trees from full TLS scan, ~131M points.
+# Uses pre-calibrated scaling factors derived from transect calibration against
+# VoxLAD reference models and leaf litter LAI=2.19.
+#
+# v3 changes:
+#   - Height-normalized stretch extrapolation: the calibration factor curve
+#     shape is preserved by mapping each voxel's normalized position within the
+#     tree's z range into the calibration height range. Trees taller than the
+#     calibration range have the factor curve stretched to cover their full
+#     height, eliminating the artificial inflection point at the calibration
+#     boundary that occurred with flat extrapolation.
+#   - extrapolation_window removed (no longer used by stretch method)
+#   - output_dir updated to v3 to preserve previous runs
+#
+# Scaling approach:
+#   - Global scaling factors: manually set from transect calibration output
+#     (LAD: 0.00011826, WAD: 0.00016431, PAD: 0.00012430)
+#   - Vertical calibration: manual mode using pre-computed vertical scaling
+#     factor CSVs from the transect run (profile_calibration_only_manual)
+#   - No re-derivation of scaling factors — applied directly to whole plot
+#
+# Grid alignment:
+#   - grid_origin_mode: "floor" — all trees share the same global voxel grid
+#   - tree_output_mode: "both" — per-tree CSVs + single combined voxel cloud
+
+# General settings
+general:
+  mode: "all_trees_scans"      # Process all trees extracted from scan data
+  voxel_size: 0.25             # Voxel size in meters
+  layer_thickness: 0.25        # Layer thickness for vertical profiles in meters
+  enable_plotting: true        # Enable visualization plotting
+  grid_origin_mode: "floor"    # All trees snap to the same global grid
+
+# Input/Output settings
+io:
+  source_path: "data/voxpy/britz_oak_1cm_segmented_whole"
+  output_dir: "output/britz_oak_whole_plot_v004_shared_grid_v3"
+  output_prefix: "britz_oak_whole_plot_v004_shared_grid_v3"
+  file_format: "auto"
+  tree_output_mode: "both"     # Per-tree files + combined voxel cloud
+  point_class_override:
+    enabled: false
+    value: "all_leaf"
+
+# Flexible column specification for input files
+flexi_columns:
+  enabled: true
+  column_structure: "X Y Z R G B Tree_ID Classification"
+  delimiter: " "
+  header_rows: 1
+
+# Density calculation settings
+# Scaling factors from transect calibration (output/britz_oak_transect_v004_shared_grid/)
+density:
+  scaling_mode: "manual_granular"
+  scaling_factors:
+    lad: 0.00011825765123771491
+    wad: 0.00016431291468627780
+    pad: 0.00012430436952353050
+  target_values:
+    lai: 2.19                  # Target LAI from leaf litter data (for reference only)
+    wai: null
+    pai: null
+  max_lad: 100.0
+  max_wad: 100.0
+  max_pad: 200.0
+  min_voxel_points: 20         # Filter sparse voxels (recommended for noisy data)
+
+# Vertical Profile Calibration Settings
+# Uses pre-computed vertical scaling factors from transect calibration.
+# profile_calibration_only_manual: applies scaling factors as-is without
+# re-deriving or re-adjusting the base scaling factor.
+vertical_calibration:
+  z_scale_factor: "profile_calibration_only_manual"
+
+  scaling_factor_bounds:
+    lower: 0.1
+    upper: 10000.0
+
+  min_occupied_voxels_per_layer: 3
+
+  output_raw_profile: true
+
+  # Manual vertical scaling factors from transect calibration output
+  # interpolation_method "stretch" uses height-normalized mapping:
+  # each voxel's height is normalized within the tree's z range [0,1]
+  # then mapped to the calibration factor height range, preserving the
+  # factor curve shape across any tree height.
+  manual_z_scale_factors:
+    interpolation_method: "stretch"
+    file_paths:
+      lad: "output/britz_oak_transect_v004_shared_grid/vertical_calibration/all_trees_scans_lad_vertical_scaling_factors.csv"
+      wad: "output/britz_oak_transect_v004_shared_grid/vertical_calibration/all_trees_scans_wad_vertical_scaling_factors.csv"
+      pad: "output/britz_oak_transect_v004_shared_grid/vertical_calibration/all_trees_scans_pad_vertical_scaling_factors.csv"
+
+# Tree analysis settings
+trees:
+  tree_metrics_mode: "all_tree_metrics"
+  selected_metrics: ["tree_height", "crown_diameter", "crown_base_height", "dbh", "lai", "wai", "pai"]
+  selected_trees: []           # Not used in all_trees_scans mode
+  ground_vegetation_height: 0.5
+  min_points_threshold: 20
+  vertical_window: 0.3
+
+  dbh:
+    height: 1.3
+    window_size: 0.1
+    min_points: 10
+    min_diameter: 0.03
+    max_diameter: 0.3
+    ransac_iterations: 100
+
+# Scan analysis settings
+scans:
+  scan_positions: [1]
+
+# Hemispherical photo settings
+hemiphoto:
+  enabled: false
+  fov_angle: 120.0
+  cone_height: 25.0
+  mode: "global"
+  view_direction: "bottom-up"
+  point_size: 2
+  leaf_color: "green"
+  wood_color: "brown"

@@ -1,0 +1,157 @@
+# VoxPy v7 Example Configuration
+# This example uses the sample data included in the input/ directory
+# All paths are relative to the voxpy-v7_003 directory
+
+# General settings
+general:
+  mode: "scans"              # Options: "all_trees", "selected_trees", "scans", "all_trees_scans", "selected_trees_scans"
+  voxel_size: 0.25           # Voxel size in meters
+  layer_thickness: 0.25      # Layer thickness for vertical profiles in meters
+  enable_plotting: true      # Enable visualization plotting
+
+# Input/Output settings
+io:
+  source_path: "input/point_clouds"                    # Path to point cloud directory
+  output_dir: "voxpy_example_results"                  # Output directory for results
+  output_prefix: "voxpy_example"                       # Prefix for output files
+  file_format: "auto"                                  # Options: "auto", "asc", "las"
+  point_class_override:
+    enabled: false           # Enable point classification override
+    value: "all_leaf"        # Options: "all_leaf", "all_wood"
+
+# Flexible column specification for input files
+flexi_columns:
+  enabled: true
+  column_structure: "X Y Z R G B Tree_ID Classification"  # Define column ordering
+  delimiter: " "             # Column delimiter
+  header_rows: 1             # Number of header rows to skip
+
+# Density calculation settings
+density:
+  scaling_mode: "global"     # Options: "manual_global", "global", "granular", "hemiphoto"
+  scaling_factors:           # Manual scaling factors (used in manual modes)
+    lad: 0.00013
+    wad: 0.00013
+    pad: 0.00013
+  target_values:             # Target area index values (used in non-manual modes)
+    lai: 2.19                # Target LAI value
+    wai: null                # Target WAI value (null = not specified)
+    pai: null                # Target PAI value
+  max_lad: 100.0             # Maximum LAD value
+  max_wad: 100.0             # Maximum WAD value
+  max_pad: 200.0             # Maximum PAD value
+
+# Vertical Profile Calibration Settings
+vertical_calibration:
+  # Vertical scaling factor mode
+  # Options:
+  #   - "original": No vertical calibration
+  #   - "profile_calibration_with_target": Calibrate to match target profiles
+  #   - "profile_calibration_only": Profile matching without target scaling
+  #   - "profile_calibration_with_target_manual": Use pre-calculated manual factors
+  #   - "profile_calibration_only_manual": Manual factors without target
+  z_scale_factor: "profile_calibration_with_target"
+
+  # Configurable scaling factor bounds
+  scaling_factor_bounds:
+    lower: 0.1
+    upper: 100.0
+
+  # Calibration models configuration with density-specific file paths
+  calibration_models:
+    # AmapVox TLS model for calibration
+    AmapVox_TLS:
+      model_type: "amapvox"
+      file_paths:
+        pad: "input/calibration_models/amapvox/amapvox_tls_merged_pad_unfiltered_transect.csv"
+        wad: "input/calibration_models/amapvox/amapvox_tls_merged_wad_unfiltered_transect.csv"
+
+    # AmapVox ULS model for calibration
+    AmapVox_ULS:
+      model_type: "amapvox"
+      file_paths:
+        pad: "input/calibration_models/amapvox/amapvox_pad_uls_transect.csv"
+        wad: "input/calibration_models/amapvox/amapvox_uls_britz_oak_leaf_off_000.csv"
+
+    # VoxLAD TLS model for calibration
+    VoxLAD_TLS:
+      model_type: "voxlad"
+      file_paths:
+        pad: "input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_pad_transect.txt"
+        wad: "input/calibration_models/voxlad/voxlad_tls_britz_oak_leaf_off_wad_g_erecto_transect.txt"
+        lad: "input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_lad_transect.txt"
+
+# Tree analysis settings (used in tree-related modes)
+trees:
+  tree_metrics_mode: "all_tree_metrics"  # Options: "all_tree_metrics", "selected_tree_metrics", "no_tree_metrics"
+  selected_metrics: ["tree_height", "crown_diameter", "crown_base_height", "dbh", "lai", "wai", "pai"]
+  selected_trees: [415]                   # List of tree IDs for selected_trees modes
+  ground_vegetation_height: 0.5           # Height threshold for ground vegetation (m)
+  min_points_threshold: 20                # Minimum points for crown base detection
+  vertical_window: 0.3                    # Vertical window for crown base detection (m)
+
+  # DBH calculation parameters
+  dbh:
+    height: 1.3              # Height for DBH measurement (m)
+    window_size: 0.1         # Vertical window size (m)
+    min_points: 10           # Minimum points required
+    min_diameter: 0.03       # Minimum tree diameter (m)
+    max_diameter: 0.3        # Maximum tree diameter (m)
+    ransac_iterations: 100   # RANSAC iterations for robust fitting
+
+# Scan analysis settings (used in scan-based modes)
+scans:
+  scan_positions: [1]        # List of scan positions to process
+
+# Hemispherical photo settings (optional)
+hemiphoto:
+  enabled: false             # Enable hemispherical photo processing
+  fov_angle: 120.0           # Field of view angle (degrees)
+  cone_height: 25.0          # Cone height (m)
+  mode: "global"             # Options: "global", "selected", "granular", "granular_selected"
+  view_direction: "bottom-up"
+  point_size: 2
+  leaf_color: "green"
+  wood_color: "brown"
+
+# ============================================================================
+# QUICK START GUIDE
+# ============================================================================
+#
+# 1. VALIDATE CONFIGURATION:
+#    python main.py --config_file input/example_config.yaml --validate_only
+#
+# 2. RUN ANALYSIS:
+#    python main.py --config_file input/example_config.yaml
+#
+# 3. CHECK RESULTS:
+#    Results will be saved to: voxpy_example_results/
+#
+# ============================================================================
+# CONFIGURATION TIPS
+# ============================================================================
+#
+# PROCESSING MODES:
+#   - "scans": Process combined point clouds from scan positions
+#   - "all_trees": Process all trees found in point clouds
+#   - "selected_trees": Process specific trees by ID
+#   - "all_trees_scans": All trees from specific scans
+#   - "selected_trees_scans": Specific trees from specific scans
+#
+# SCALING MODES:
+#   - "global": Calculate scaling factor to match target LAI/WAI/PAI
+#   - "manual_global": Use fixed scaling factors from config
+#   - "granular": Per-tree or per-scan individual scaling
+#   - "hemiphoto": Derive from hemispherical photo analysis
+#
+# VERTICAL CALIBRATION:
+#   Enable vertical calibration to match VoxPy output to reference models
+#   from AmapVox, VoxLAD, or other VoxPy analyses. This helps correct
+#   systematic biases in the vertical density distribution.
+#
+# CALIBRATION MODEL TYPES:
+#   - "amapvox": CSV files from AmapVox software
+#   - "voxlad": TXT files from VoxLAD software
+#   - "voxpy": CSV files from previous VoxPy analyses
+#
+# ============================================================================

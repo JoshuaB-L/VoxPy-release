@@ -1,0 +1,129 @@
+# VoxPy v7.004 Configuration - Britz Oak Subplot v005, same-cloud calibration
+#
+# Refits the height-dependent factor S(h) and the global scaling factors on the
+# cloud the whole-plot runs use (88 scan positions, 1 cm), clipped to the
+# subplot, so the fitted table and the application cloud share one sampling
+# regime.
+#
+# Source cloud: the whole-plot cloud
+#   data/voxpy/britz_oak_1cm_segmented_whole/scanpos_1_britz_oak_1cm_leaf_wood.asc
+#   (131,460,819 points)
+# clipped to the subplot polygon: the convex hull of the XY coordinates of the
+# subplot cloud britz_oak_1cm_segmented_transect (43 vertices, 178.3 m2; the
+# subplot is a rotated rectangle, not its 18.25 m bounding box). Clip scripts,
+# hull vertices and point counts are in
+#   output/britz_oak_transect_v005_samecloud_input/
+# Result: 13,889,039 points, 86 trees, lines verbatim from the whole-plot cloud.
+#
+# The subplot cloud that britz_oak_transect_v004_shared_grid was fitted on has
+# 13,889,042 points, and 13,889,039 of them are these same points (identical
+# x, y, z). The earlier fit therefore already used the 88-scan sampling; the
+# three scan positions (42, 43, 53) belong to the VoxLAD reference fields.
+# This run repeats that fit on the clip with the current code.
+#
+# Changes from britz_oak_transect_v004_shared_grid_config.yaml:
+#   - source_path
+#   - output_dir / output_prefix
+#
+# Vertical frame: z is the z of the source point cloud (scanner project frame),
+# not height above ground. The reference fields are loaded in that frame; the
+# run fails if one is more than a voxel (0.25 m) off it.
+#
+# Run from the repository root:
+#   python -m voxpy.vertical_calibrator --config_file input/britz_oak_transect_v005_samecloud_config.yaml \
+#     && python main.py --config_file input/britz_oak_transect_v005_samecloud_config.yaml
+
+# General settings
+general:
+  mode: "all_trees_scans"      # Process all trees extracted from scan data
+  voxel_size: 0.25             # Voxel size in meters
+  layer_thickness: 0.25        # Layer thickness for vertical profiles in meters
+  enable_plotting: true        # Enable visualization plotting
+  grid_origin_mode: "floor"    # All trees snap to the same global grid (matches VoxLAD)
+
+# Input/Output settings
+io:
+  source_path: "output/britz_oak_transect_v005_samecloud_input/cloud"
+  output_dir: "output/britz_oak_transect_v005_samecloud"
+  output_prefix: "britz_oak_transect_v005_samecloud"
+  file_format: "auto"
+  tree_output_mode: "both"     # Per-tree files + combined voxel cloud
+  point_class_override:
+    enabled: false
+    value: "all_leaf"
+
+# Flexible column specification for input files
+flexi_columns:
+  enabled: true
+  column_structure: "X Y Z R G B Tree_ID Classification"
+  delimiter: " "
+  header_rows: 1
+
+# Density calculation settings
+density:
+  scaling_mode: "global"
+  scaling_factors:
+    lad: 0.00013171354798984696
+    wad: 0.00013171354798984696
+    pad: 0.00013171354798984696
+  target_values:
+    lai: 2.19                  # Target LAI from leaf litter data for this subplot
+    wai: null
+    pai: null
+  max_lad: 100.0
+  max_wad: 100.0
+  max_pad: 200.0
+  min_voxel_points: 20         # Filter sparse voxels (recommended for noisy data)
+
+# Vertical Profile Calibration Settings
+vertical_calibration:
+  z_scale_factor: "profile_calibration_with_target"
+
+  scaling_factor_bounds:
+    lower: 0.1
+    upper: 10000.0
+
+  min_occupied_voxels_per_layer: 3
+
+  output_raw_profile: true
+
+  # Transect-level VoxLAD calibration models (same spatial extent as input)
+  calibration_models:
+    VoxLAD_TLS:
+      model_type: "voxlad"
+      file_paths:
+        lad: "input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_lad_transect.txt"
+        pad: "input/calibration_models/voxlad/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_pad_transect.txt"
+        wad: "input/calibration_models/voxlad/voxlad_tls_britz_oak_leaf_off_wad_g_erecto_transect.txt"
+
+# Tree analysis settings
+trees:
+  tree_metrics_mode: "all_tree_metrics"
+  selected_metrics: ["tree_height", "crown_diameter", "crown_base_height", "dbh", "lai", "wai", "pai"]
+  selected_trees: []           # Not used in all_trees_scans mode
+  ground_vegetation_height: 0.5
+  min_points_threshold: 20
+  vertical_window: 0.3
+
+  dbh:
+    height: 1.3
+    window_size: 0.1
+    min_points: 10
+    min_diameter: 0.03
+    max_diameter: 0.3
+    ransac_iterations: 100
+
+# Scan analysis settings
+scans:
+  scan_positions: [1]
+
+# Hemispherical photo settings
+hemiphoto:
+  enabled: false
+  fov_angle: 120.0
+  cone_height: 25.0
+  mode: "global"
+  view_direction: "bottom-up"
+  point_size: 2
+  leaf_color: "green"
+  wood_color: "brown"

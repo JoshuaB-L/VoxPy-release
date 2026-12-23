@@ -1,0 +1,116 @@
+# VoxPy v7.004 Configuration - Fix 001: PAI Bug Fix + Min Voxel Point Threshold
+#
+# Based on: voxlad_vs_voxpy_tree_id_415_cleaned_config_v004_fix_000.yaml
+# Uses local directory paths for input/output and calibration models.
+#
+# Changes from fix_000:
+#   - Added min_voxel_points: 3 (new configurable threshold for sparse voxel filtering)
+#   - Fixed PAI implied target bug (PAI now computed from PAD grid, not LAI + WAI)
+#   - Updated output_dir/prefix to fix_001
+#   - User parameters: lai=2.19, z_scale_factor=profile_calibration_with_target,
+#     scaling_factor_bounds upper=10000.0
+
+# General settings
+general:
+  mode: "scans"              # Options: "all_trees", "selected_trees", "scans", "all_trees_scans", "selected_trees_scans"
+  voxel_size: 0.25           # Voxel size in meters
+  layer_thickness: 0.25      # Layer thickness for vertical profiles in meters
+  enable_plotting: true      # Enable visualization plotting
+
+# Input/Output settings
+io:
+  source_path: "input/point_clouds/tree_id_415/cleaned" # Path to point cloud directory
+  output_dir: "output/voxpy_vs_voxlad_tree_id_415_cleaned_v004_fix_002"   # Versioned output directory
+  output_prefix: "voxpy_vs_voxlad_tree_id_415_cleaned_v004_fix_002"               # Versioned prefix
+  file_format: "auto"                                  # Options: "auto", "asc", "las"
+  point_class_override:
+    enabled: false           # Enable point classification override
+    value: "all_leaf"        # Options: "all_leaf", "all_wood"
+
+# Flexible column specification for input files
+flexi_columns:
+  enabled: true
+  column_structure: "X Y Z R G B Tree_ID Classification"  # Define column ordering
+  delimiter: " "             # Column delimiter
+  header_rows: 1             # Number of header rows to skip
+
+# Density calculation settings
+density:
+  scaling_mode: "global"     # Options: "manual_global", "global", "granular", "hemiphoto"
+  scaling_factors:           # Manual scaling factors (used in manual modes)
+    lad: 0.00013171354798984696
+    wad: 0.00013171354798984696
+    pad: 0.00013171354798984696
+  target_values:             # Target area index values (used in non-manual modes)
+    lai: 2.19                # Target LAI value
+    wai: null                # Target WAI value (null = not specified)
+    pai: null                # Target PAI value
+  max_lad: 100.0             # Maximum LAD value
+  max_wad: 100.0             # Maximum WAD value
+  max_pad: 200.0             # Maximum PAD value
+  min_voxel_points: 20        # NEW (fn-1.1): Minimum points in a voxel for it to be included
+                              # in density calculations. Voxels with fewer points are set to zero
+                              # density. Prevents sparse voxels (e.g., above canopy) from creating
+                              # unreliable vertical scaling factors.
+                              # Default: 3 (original behavior). Recommended: 10-30 for noisy data.
+
+# Vertical Profile Calibration Settings
+vertical_calibration:
+  # Vertical scaling factor mode
+  z_scale_factor: "profile_calibration_with_target"
+
+  # Configurable scaling factor bounds
+  scaling_factor_bounds:
+    lower: 0.1
+    upper: 10000.0           # Relaxed from default 20.0
+
+  # FIX(fn-1.1b): Minimum occupied voxels per height layer for the VoxPy
+  # calibration profile. Layers with fewer occupied voxels are skipped during
+  # scaling factor calculation. Default: 3.
+  min_occupied_voxels_per_layer: 3
+
+  # Enable raw profile output for diagnostic analysis
+  output_raw_profile: true
+
+  # Calibration models configuration with density-specific file paths
+  calibration_models:
+    # VoxLAD TLS model for calibration
+    VoxLAD_TLS:
+      model_type: "voxlad"
+      file_paths:
+        pad: "input/calibration_models/voxlad/tree_id_415/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_pad_tree_id_415.txt"
+        wad: "input/calibration_models/voxlad/tree_id_415/voxlad_tls_britz_oak_leaf_off_wad_g_erecto_tree_id_415.txt"
+        lad: "input/calibration_models/voxlad/tree_id_415/voxlad_v3_britz_oak_seg_scan_pos_42_43_53_g_plagio_vox_0_25_r_0_00035_lad_tree_id_415.txt"
+
+# Tree analysis settings (used in tree-related modes)
+trees:
+  tree_metrics_mode: "all_tree_metrics"
+  selected_metrics: ["tree_height", "crown_diameter", "crown_base_height", "dbh", "lai", "wai", "pai"]
+  selected_trees: [415]
+  ground_vegetation_height: 0.5
+  min_points_threshold: 20
+  vertical_window: 0.3
+
+  # DBH calculation parameters
+  dbh:
+    height: 1.3
+    window_size: 0.1
+    min_points: 10
+    min_diameter: 0.03
+    max_diameter: 0.3
+    ransac_iterations: 100
+
+# Scan analysis settings (used in scan-based modes)
+scans:
+  scan_positions: [1]
+
+# Hemispherical photo settings (optional)
+hemiphoto:
+  enabled: false
+  fov_angle: 120.0
+  cone_height: 25.0
+  mode: "global"
+  view_direction: "bottom-up"
+  point_size: 2
+  leaf_color: "green"
+  wood_color: "brown"
