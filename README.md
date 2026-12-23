@@ -1288,7 +1288,7 @@ Department of Architecture and Civil Engineering
 
 Copyright (C) 2026 Joshua Brook-Lawson.
 
-VoxPy v7 is available under the GNU Affero General Public License v3.0 (see `LICENSE`). Commercial licences are available from the copyright holder. VoxLAD and AMAPVox are third-party programs and are not part of this repository.
+VoxPy v7 is available under the GNU Affero General Public License v3.0 (see `LICENSE`). VoxLAD and AMAPVox are third-party programs and are not part of this repository.
 
 ---
 
